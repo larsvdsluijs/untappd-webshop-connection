@@ -10,8 +10,14 @@ npm run shops   # haalt Mister Hop, Beer Dudes, De Bierliefhebber, Bierbink, Bie
 npm start       # http://localhost:4200
 npm test
 npm run build   # statische site in dist/
-npm run deploy  # bouwt en zet de site op GitHub Pages (draai eerst `npm run shops` voor actuele assortimenten)
+npm run deploy  # ververst en publiceert de site nu meteen, via GitHub Actions
 ```
+
+## Online
+
+De site staat op https://larsvdsluijs.github.io/untappd-webshop-connection/. `.github/workflows/publish.yml` ververst elke nacht de assortimenten en publiceert opnieuw, ook na een push naar `main`. Lukt een shop niet, dan blijft het vorige assortiment staan en staat er een waarschuwing bij de run onder Actions.
+
+GitHub zet een nachtelijke taak uit als er 60 dagen niets aan de repository is veranderd; onder Actions zet je hem weer aan.
 
 ## Gebruik
 

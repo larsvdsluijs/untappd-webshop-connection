@@ -1,0 +1,55 @@
+# Haalt elke nacht de assortimenten op en zet de site op GitHub Pages.
+name: Publiceren
+
+on:
+  schedule:
+    - cron: '17 2 * * *' # UTC, dus 's nachts om 3 of 4 uur Nederlandse tijd
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publiceren
+
+jobs:
+  publiceren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # Begin met wat nu online staat: weigert een shop, dan blijft het vorige assortiment staan,
+      # en Bierloods22 hoeft alleen de details van nieuwe bieren op te halen.
+      - name: Vorige assortimenten ophalen
+        run: |
+          mkdir -p public/catalogs
+          for name in misterhop hoptimaal-details beerdudes bierliefhebber bierbink bierloods22; do
+            curl -fsS -o "/tmp/$name.json" "https://larsvdsluijs.github.io/untappd-webshop-connection/catalogs/$name.json" \
+              && mv "/tmp/$name.json" "public/catalogs/$name.json" || echo "::warning::Geen vorige versie van $name"
+          done
+
+      - name: Assortimenten verversen
+        run: |
+          for script in misterhop hoptimaal woo bierbink bierloods22; do
+            node "tools/fetch-$script.mjs" || echo "::warning::Ophalen van $script mislukt; het vorige assortiment blijft staan"
+          done
+
+      - run: npm run build -- --base-href /untappd-webshop-connection/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/untappd-webshop-connection/browser
+      - id: deploy
+        uses: actions/deploy-pages@v4

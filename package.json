@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
-    "deploy": "sh tools/deploy.sh",
+    "deploy": "gh workflow run publish.yml",
     "shops": "node tools/fetch-misterhop.mjs && node tools/fetch-hoptimaal.mjs && node tools/fetch-woo.mjs && node tools/fetch-bierbink.mjs && node tools/fetch-bierloods22.mjs"
   },
   "private": true,
