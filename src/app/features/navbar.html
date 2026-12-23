@@ -1,3 +1,4 @@
+<!-- De bestandsvelden hebben bewust geen "accept": Android maakt CSV-bestanden dan vaak onaanklikbaar. -->
 <nav class="mx-auto flex max-w-[110rem] flex-wrap items-center gap-3 px-4 py-3" aria-label="Hoofdmenu">
   <a routerLink="/" class="mr-auto flex min-h-11 items-center gap-2.5 rounded-lg text-lg font-semibold tracking-tight transition hover:opacity-80" (click)="home.emit()">
     <img src="logo.svg" alt="" width="36" height="36" class="size-9" />
@@ -19,7 +20,7 @@
   @if (me()) {
     <label class="btn focus-within:ring-2 focus-within:ring-foreground">
       <span>Nieuwe CSV<span class="hidden sm:inline"> uploaden</span></span>
-      <input type="file" accept=".csv" class="sr-only" (change)="load($event, true)" />
+      <input type="file" class="sr-only" (change)="load($event, true)" />
     </label>
   }
 
@@ -57,7 +58,7 @@
       </div>
       <label class="btn-primary focus-within:ring-2 focus-within:ring-foreground">
         Mijn CSV uploaden
-        <input type="file" accept=".csv" class="sr-only" (change)="load($event, true)" />
+        <input type="file" class="sr-only" (change)="load($event, true)" />
       </label>
     </div>
   }
@@ -75,7 +76,7 @@
       </label>
       <label class="flex flex-col gap-1 font-medium">
         CSV van die vriend
-        <input type="file" accept=".csv" class="field w-full disabled:opacity-50" [disabled]="!friendName().trim()" (change)="load($event, false)" />
+        <input type="file" class="field w-full disabled:opacity-50" [disabled]="!friendName().trim()" (change)="load($event, false)" />
       </label>
     </div>
     @for (person of friends(); track person.name) {

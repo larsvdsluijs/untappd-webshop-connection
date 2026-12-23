@@ -9,6 +9,24 @@ const FILE = 'public/catalogs/ondernulpuntvijf.json';
 const PAGE_SIZE = 15;
 const NOT_BEER = /pakket|cadeau|gift|\bglas\b|bierglas|kalender|abonnement|kombucha|proeverij|\bboek\b/i;
 
+// Verhoog dit als we anders gaan uitlezen; dan haalt het script elke productpagina opnieuw op.
+const VERSION = 2;
+
+/** De gegevens onder "Eigenschappen": kenmerken, percentage, inhoud en land, elk op een eigen regel. */
+function properties(text) {
+  const block = text.split(/\nEigenschappen\n/)[1]?.split(/\n(?:Statiegeld|Meer |Untappd score|NAAR BOVEN)/)[0] ?? '';
+  const lines = block.split('\n').map((line) => line.replace(/\p{Regional_Indicator}/gu, '').trim()).filter(Boolean);
+  const strength = lines.findIndex((line) => /%\s*(ABV|alcohol)/i.test(line));
+  const number = (value) => (value ? Number(value.replace(',', '.')) : undefined);
+  const volume = block.match(/\b(\d{2,3})\s*(cl|ml)\b/i);
+  return {
+    abv: number(lines[strength]?.match(/\d{1,2}(?:[.,]\d+)?/)?.[0]) ?? null,
+    // Na het percentage is de enige regel zonder cijfers het land.
+    country: strength < 0 ? undefined : lines.slice(strength + 1).find((line) => !/\d/.test(line) && line.length < 30),
+    volume: volume ? Number(volume[1]) / (volume[2].toLowerCase() === 'ml' ? 10 : 1) : undefined,
+  };
+}
+
 async function page(path) {
   await new Promise((resolve) => setTimeout(resolve, 2000));
   // Zonder deze taal stuurt de site door naar de Engelse versie.
@@ -44,7 +62,7 @@ console.log(`${list.length} van ${totalCount} producten`);
 if (list.length < totalCount * 0.95) throw new Error('Niet de hele productlijst ontvangen.');
 
 const previous = await readFile(FILE, 'utf8').then(JSON.parse, () => ({ products: [] }));
-const known = new Map(previous.products.filter((p) => p.detailed).map((p) => [p.url, p]));
+const known = new Map(previous.products.filter((p) => p.detailed === VERSION).map((p) => [p.url, p]));
 
 const products = list
   .filter((item) => item.isInStock && !NOT_BEER.test(item.name))
@@ -67,7 +85,7 @@ await mkdir('public/catalogs', { recursive: true });
 const save = () => writeFile(FILE, JSON.stringify({ fetchedAt: new Date().toISOString(), products }));
 await save();
 
-const todo = products.filter((p) => !p.detailed);
+const todo = products.filter((p) => p.detailed !== VERSION);
 console.log(`Details ophalen van ${todo.length} bieren.`);
 for (const [index, product] of todo.entries()) {
   const root = await page(product.url.slice(BASE.length));
@@ -78,16 +96,16 @@ for (const [index, product] of todo.entries()) {
       .find((data) => data['@type'] === 'Product')?.description;
     for (const element of root.querySelectorAll('script, style')) element.remove();
     const text = root.structuredText;
-    const abv = text.match(/(\d{1,2}(?:[.,]\d+)?)\s*%\s*ABV/i)?.[1];
+    const rating = text.match(/(\d(?:,\d+)?) \/ 5 op Untappd, op basis van ([\d.]+)/);
     Object.assign(product, {
-      abv: abv ? Number(abv.replace(',', '.')) : null,
-      // Vlag gevolgd door het land: "🇳🇱Nederland"
-      country: text.match(/\p{Regional_Indicator}{2}\s*([^\n]+)/u)?.[1].trim(),
-      // "Meer IPA bieren?" boven de vergelijkbare bieren
-      style: text.match(/Meer ([^\n?]+?) bieren\?/)?.[1].trim(),
+      ...properties(text),
+      // "Meer IPA bieren?", "Meer Sourbieren?" of "Meer pils?" boven de vergelijkbare bieren
+      style: text.match(/\nMeer ([^\n?]+?)(?:\s*[Bb]ieren|\s+bier)?\?/)?.[1].replace(/Ales$/, 'Ale').trim(),
+      rating: rating ? Number(rating[1].replace(',', '.')) : undefined,
+      ratings: rating ? Number(rating[2].replace(/\./g, '')) : undefined,
       hint: description?.replace(/\s+/g, ' ').slice(0, 200),
       description: description?.trim(),
-      detailed: true,
+      detailed: VERSION,
     });
   }
   if (index % 50 === 49 || index === todo.length - 1) {
