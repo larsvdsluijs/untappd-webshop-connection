@@ -2,7 +2,7 @@
 // Rustig aan: één pagina per 2 seconden, en stoppen zodra de site weigert.
 import { mkdir } from 'node:fs/promises';
 import { parse } from 'node-html-parser';
-import { writeWithDescriptions } from './descriptions.mjs';
+import { writeWithDetails } from './descriptions.mjs';
 
 const BASE = 'https://www.misterhop.com';
 const MAX_PAGES = 100;
@@ -70,5 +70,7 @@ for (let page = 1; page <= MAX_PAGES; page++) {
 
 if (products.size === 0) throw new Error('Niets gevonden. Waarschijnlijk is de opmaak van de site veranderd.');
 await mkdir('public/catalogs', { recursive: true });
-await writeWithDescriptions('public/catalogs/misterhop.json', [...products.values()], (root) => root.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() ?? '');
+await writeWithDetails('public/catalogs/misterhop.json', [...products.values()], ['description'], (root) => ({
+  description: root.querySelector('meta[name="description"]')?.getAttribute('content')?.trim() ?? '',
+}));
 console.log(`Klaar: ${products.size} bieren.`);

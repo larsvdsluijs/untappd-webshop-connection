@@ -1,6 +1,6 @@
 import { ShopProduct } from '../core/product';
 
-export type Details = Partial<Pick<ShopProduct, 'style' | 'country' | 'abv' | 'volume' | 'rating' | 'ratings'>>;
+export type Details = Partial<Pick<ShopProduct, 'style' | 'country' | 'abv' | 'volume' | 'rating' | 'ratings' | 'untappdId'>>;
 
 /** Vult live producten aan met wat `npm run shops` van de overzichtspagina's haalde. */
 export function mergeDetails(products: ShopProduct[], details: Record<string, Details>): ShopProduct[] {

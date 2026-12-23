@@ -55,6 +55,12 @@
             <p class="text-sm text-muted" role="status">
               {{ favoritesOpen() ? 'Favorieten' : shop()?.name }}: <strong class="text-foreground">{{ filtered().length }}</strong> van {{ results().length }} bieren
             </p>
+            @if (hasOwnExport()) {
+              <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm sm:min-h-0" title="Twijfel over de brouwerij? Dan 'Controleren' in plaats van 'Nog niet gedronken'.">
+                <input type="checkbox" class="size-5 accent-accent sm:size-4" [checked]="strict.value()" (change)="strict.set($any($event.target).checked)" />
+                Streng controleren
+              </label>
+            }
             <label class="flex items-center gap-2 text-sm">
               Sorteren
               <select class="field" (change)="filters.set({ ...filters(), sort: $any($event.target).value })">

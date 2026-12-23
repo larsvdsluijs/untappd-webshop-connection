@@ -3,6 +3,7 @@
 // dus de eerste keer duurt ruim een kwartier; daarna alleen nieuwe bieren.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parse } from 'node-html-parser';
+import { untappdId } from './untappd-id.mjs';
 
 const BASE = 'https://www.ondernulpuntvijf.com';
 const FILE = 'public/catalogs/ondernulpuntvijf.json';
@@ -10,7 +11,7 @@ const PAGE_SIZE = 15;
 const NOT_BEER = /pakket|cadeau|gift|\bglas\b|bierglas|kalender|abonnement|kombucha|proeverij|\bboek\b/i;
 
 // Verhoog dit als we anders gaan uitlezen; dan haalt het script elke productpagina opnieuw op.
-const VERSION = 2;
+const VERSION = 3;
 
 /** De gegevens onder "Eigenschappen": kenmerken, percentage, inhoud en land, elk op een eigen regel. */
 function properties(text) {
@@ -105,6 +106,7 @@ for (const [index, product] of todo.entries()) {
       ratings: rating ? Number(rating[2].replace(/\./g, '')) : undefined,
       hint: description?.replace(/\s+/g, ' ').slice(0, 200),
       description: description?.trim(),
+      untappdId: untappdId(root),
       detailed: VERSION,
     });
   }

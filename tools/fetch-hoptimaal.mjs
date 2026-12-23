@@ -1,8 +1,10 @@
 // Haalt per bier stijl, land, percentage, inhoud en Untappd-score op uit het overzicht van Hoptimaal.
 // Voorraad en prijs komen live uit /products.json; dit bestand vult die gegevens aan.
-// Alleen gewone overzichtspagina's (geen filter-URL's), één per 2 seconden.
-import { mkdir, writeFile } from 'node:fs/promises';
+// Alleen gewone overzichtspagina's (geen filter-URL's), één per 2 seconden. Het Untappd-nummer staat
+// op de productpagina; die halen we één keer per bier op.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parse } from 'node-html-parser';
+import { untappdId } from './untappd-id.mjs';
 
 const BASE = 'https://hoptimaal.com/collections/speciaalbier-kopen';
 const MAX_PAGES = 60;
@@ -42,6 +44,23 @@ for (let page = 1; page <= MAX_PAGES; page++) {
 
 const total = Object.keys(details).length;
 if (!Object.values(details).some((d) => d.style)) throw new Error('Geen stijlen gevonden. Waarschijnlijk is de opmaak van de site veranderd.');
+const FILE = 'public/catalogs/hoptimaal-details.json';
 await mkdir('public/catalogs', { recursive: true });
-await writeFile('public/catalogs/hoptimaal-details.json', JSON.stringify({ fetchedAt: new Date().toISOString(), details }));
+const previous = await readFile(FILE, 'utf8').then(JSON.parse, () => ({ details: {} }));
+for (const [handle, detail] of Object.entries(details)) detail.untappdId = previous.details[handle]?.untappdId;
+const save = () => writeFile(FILE, JSON.stringify({ fetchedAt: new Date().toISOString(), details }));
+await save();
+
+const todo = Object.keys(details).filter((handle) => details[handle].untappdId === undefined);
+console.log(`Productpagina's ophalen van ${todo.length} bieren.`);
+for (const [index, handle] of todo.entries()) {
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  const response = await fetch(`https://hoptimaal.com/products/${handle}`, { headers: { 'User-Agent': 'bier-assistent/1.0 (persoonlijk gebruik)' } });
+  if (!response.ok && response.status !== 404) throw new Error(`Gestopt op ${handle}: status ${response.status}`);
+  details[handle].untappdId = response.ok ? untappdId(parse(await response.text())) : null;
+  if (index % 50 === 49 || index === todo.length - 1) {
+    await save();
+    console.log(`${index + 1} van ${todo.length}`);
+  }
+}
 console.log(`Klaar: ${total} bieren.`);

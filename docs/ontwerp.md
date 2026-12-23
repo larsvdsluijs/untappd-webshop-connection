@@ -29,7 +29,7 @@ Hoptimaal biedt programma's ook een UCP/MCP-ingang (https://hoptimaal.com/agents
 
 ## Matching
 
-`src/app/core/match.ts`. Zeker = brouwerij herkend, naam gelijk, geen variantwoord of jaartal dat verschilt, ABV binnen 0,5. Twijfel over een eigen bier wordt "Controleren". Pakketten zijn "Onbekend".
+`src/app/core/match.ts`. Linkt de productpagina naar Untappd (Hoptimaal, De Bierliefhebber, Bierbink, OnderNulPuntVijf), dan telt alleen dat nummer. Anders vergelijken we namen; met "Streng controleren" wordt een bier van een brouwerij uit je export, met ongeveer hetzelfde percentage, "Controleren" in plaats van nieuw. Zeker = brouwerij herkend, naam gelijk, geen variantwoord of jaartal dat verschilt, ABV binnen 0,5. Twijfel over een eigen bier wordt "Controleren". Pakketten zijn "Onbekend".
 
 Beperking: een bier dat in geen geladen export staat, telt als nieuw. Een sterk afwijkende schrijfwijze kan dus gemist worden.
 

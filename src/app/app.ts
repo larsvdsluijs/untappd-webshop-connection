@@ -24,6 +24,7 @@ import { Catalog, SHOPS } from './shops/shops';
 export class App {
   protected readonly people = storedSignal<Person[]>('bier.personen', []);
   private readonly answers = storedSignal<Record<string, boolean>>('bier.antwoorden', {});
+  protected readonly strict = storedSignal<boolean>('bier.streng', false);
   protected readonly shopId = storedSignal<string>('bier.webshop', '');
 
   protected readonly favorites = storedSignal<Favorite[]>('bier.favorieten', []);
@@ -51,7 +52,7 @@ export class App {
   protected readonly hasOwnExport = computed(() => this.people.value().some((p) => p.me));
   protected readonly friendNames = computed(() => this.people.value().filter((p) => !p.me).map((p) => p.name));
   private readonly matches = computed(() => matchProducts(this.products(), this.people.value()));
-  protected readonly results = computed(() => this.matches().map((m) => toResult(m, this.answers.value())));
+  protected readonly results = computed(() => this.matches().map((m) => toResult(m, this.answers.value(), this.strict.value())));
   protected readonly filtered = computed(() => applyFilters(this.results(), this.filters(), this.friendNames().length));
   protected readonly activeFilters = computed(() => activeCount(this.filters()));
 
@@ -74,7 +75,7 @@ export class App {
     const product =
       this.catalogs()[shop.id]?.products.find((p) => beerSlug(p) === beer) ??
       this.favorites.value().find((f) => f.shop === shop.name && beerSlug(f.product) === beer)?.product;
-    return product && toResult(matchProducts([product], this.people.value())[0], this.answers.value());
+    return product && toResult(matchProducts([product], this.people.value())[0], this.answers.value(), this.strict.value());
   });
   protected readonly detailShop = computed(() => this.route().shop?.name ?? '');
 

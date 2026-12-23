@@ -2,10 +2,13 @@
 // en schrijft ze naar public/catalogs/. Rustig aan: één pagina per 2 seconden.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { parse } from 'node-html-parser';
+import { writeWithDetails } from './descriptions.mjs';
+import { untappdId } from './untappd-id.mjs';
 
 const SHOPS = [
   { id: 'beerdudes', url: 'https://www.beerdudes.club' },
-  { id: 'bierliefhebber', url: 'https://debierliefhebber.nl' },
+  // Alleen deze shop linkt op de productpagina naar Untappd.
+  { id: 'bierliefhebber', url: 'https://debierliefhebber.nl', untappd: true },
 ];
 const PAGE_SIZE = 100;
 const MAX_PAGES = 40;
@@ -58,5 +61,7 @@ for (const shop of SHOPS) {
     if (batch.length < PAGE_SIZE) break;
   }
   if (products.length === 0) throw new Error(`${shop.id}: niets gevonden. Waarschijnlijk is de site veranderd.`);
-  await writeFile(`public/catalogs/${shop.id}.json`, JSON.stringify({ fetchedAt: new Date().toISOString(), products }));
+  const file = `public/catalogs/${shop.id}.json`;
+  if (shop.untappd) await writeWithDetails(file, products, ['untappdId'], (root) => ({ untappdId: untappdId(root) }));
+  else await writeFile(file, JSON.stringify({ fetchedAt: new Date().toISOString(), products }));
 }

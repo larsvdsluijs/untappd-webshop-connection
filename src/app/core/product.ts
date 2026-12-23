@@ -16,5 +16,7 @@ export interface ShopProduct {
   rating?: number;
   ratings?: number;
   url?: string;
+  /** Het nummer van het bier op Untappd, als de shop ernaar linkt. Dan hoeven we niet op naam te raden. */
+  untappdId?: number | null;
   image?: string;
 }

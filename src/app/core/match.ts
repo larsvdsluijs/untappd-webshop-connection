@@ -1,12 +1,12 @@
 import { normalizeName } from "./normalize";
 
 export type KnownBeer = { bid: number; name: string; brewery: string; abv: number | null };
-export type Product = { title: string; brewery?: string; abv?: number | null };
+export type Product = { title: string; brewery?: string; abv?: number | null; untappdId?: number | null };
 export type Match = { kind: "certain" | "probable"; beer: KnownBeer } | { kind: "none" } | { kind: "unknown" };
 
 // Woorden die niets zeggen over welke brouwerij het is.
 const BREWERY_NOISE = new Set(
-  "bierbrouwerij stadsbrouwerij brouwerij brewery brewing brasserie brauerei birrificio cerveceria cervejaria browar brew co company craft beer beers bier the de het ltd bv".split(" "),
+  "bierbrouwerij stadsbrouwerij brouwerij brewery brewing brasserie brauerei weissbrau birrificio cerveceria cervejaria browar brew co company craft beer beers bier the de het ltd bv".split(" "),
 );
 const PACKAGING = new Set("blik blikje fles flesje can bottle cl ml liter statiegeld".split(" "));
 // Verschilt een van deze woorden, dan kan het een ander bier zijn.
@@ -23,10 +23,20 @@ const GENERIC = new Set(
 const COMMON = new Set(
   "premium extra original classic special session hefe weizen weissbier weiss wheat pilsener cerveza export double triple imperial pale white black golden hoppy hazy new england west coast".split(" "),
 );
+// Bij een alcoholvrij bier zegt de een dat wel en de ander niet: "Warsteiner Fresh" is "Fresh 0,0".
+const FREE_WORDS = new Set("alcoholvrij alcoholvrije alcoholarm alcoholarme alkoholfrei alkohol alcohol free non alcoholic alc af sans alcool".split(" "));
+// Wat Untappd vaak achter een naam zet en een shop weglaat ("Octopus" is "Octopus Blond").
+const DESCRIPTIVE = new Set("ipa neipa stout porter ale lager pils pilsner pilsener blond blonde sour bier beer hoppy hazy new england easy original".split(" "));
+const ARTICLES = new Set("la le les van den der des".split(" "));
 const NUMBER = /^(\d+|ii|iii|iv|v|vi)$/;
 const BUNDLE = /\b(pakket|bierpakket|proefpakket|giftpack|cadeaubon|mixbox|proefbox|adventskalender)\b/;
 
 const isVariant = (token: string) => VARIANTS.has(token) || /^(19|20)\d\d$/.test(token) || /^(ii|iii|iv|v|vi)$/.test(token);
+
+/** Zonder "alcoholvrij", "0.0" en "0.4". */
+function withoutFreeWords(list: string[]) {
+  return list.filter((t, i) => !FREE_WORDS.has(t) && t !== "0" && !(list[i - 1] === "0" && /^[1-5]$/.test(t)));
+}
 
 export function cleanTitle(title: string) {
   return title
@@ -35,7 +45,15 @@ export function cleanTitle(title: string) {
     .replace(/\b\d+(?:[.,]\d+)?\s*%/g, " ");
 }
 
-const tokens = (value: string) => normalizeName(value).split(" ").filter((t) => t && !PACKAGING.has(t));
+// Duitse tarwebieren heten door elkaar Weisse, Weizen en Weissbier; "Hefe Weizen" is hetzelfde als "Hefeweizen".
+const WHEAT = /\b(hefe ?)?(weizenbier|weizen|weijzen|weissbier|weisse|weiss)\b/g;
+
+const tokens = (value: string) =>
+  normalizeName(value)
+    .replace(/\btriple\b/g, "tripel")
+    .replace(WHEAT, (_, hefe) => (hefe ? "hefeweissbier" : "weissbier"))
+    .split(" ")
+    .filter((t) => t && !PACKAGING.has(t));
 
 /** Woorden die maar aan één kant staan, en iets over de identiteit van het bier zeggen. */
 function isDifferentBeer(product: string[], beer: string[]) {
@@ -98,7 +116,14 @@ export function createMatcher(beers: KnownBeer[]) {
     return (parts.length > 1 ? [beer.name, ...parts] : parts).map((name) => ({ beer, breweryTokens, nameTokens: tokens(cleanTitle(name)) }));
   });
 
+  const byId = new Map(beers.map((beer) => [beer.bid, beer]));
+
   return function match(product: Product): Match {
+    // Linkt de shop naar Untappd, dan is er niets te raden: het nummer staat in je export of niet.
+    if (product.untappdId) {
+      const beer = byId.get(product.untappdId);
+      return beer ? { kind: "certain", beer } : { kind: "none" };
+    }
     const title = tokens(cleanTitle(product.title));
     if (BUNDLE.test(normalizeName(product.title)) || title.length === 0) return { kind: "unknown" };
     // Staat het percentage alleen in de titel, gebruik het dan toch.
@@ -108,6 +133,8 @@ export function createMatcher(beers: KnownBeer[]) {
     const stated = product.brewery ? tokens(product.brewery) : [];
 
     let best: { beer: KnownBeer; score: number; breweryFound: boolean; exact: boolean } | undefined;
+    // Bieren van deze brouwerij waar de hele shopnaam in zit, met hetzelfde percentage.
+    const contained = new Map<number, { beer: KnownBeer; onlyDescriptive: boolean }>();
     for (const { beer, breweryTokens, nameTokens } of prepared) {
       // Een alcoholvrije en een gewone versie zijn nooit hetzelfde bier.
       // Bij Untappd kan 0 ook "onbekend" betekenen, dus dan sluiten we niets uit.
@@ -125,6 +152,11 @@ export function createMatcher(beers: KnownBeer[]) {
       const beerName = strip(nameTokens);
       let left = productName.length ? productName : title;
       let right = beerName.length ? beerName : nameTokens;
+      // Alleen als we de brouwerij kennen en er aan beide kanten een biernaam overblijft.
+      if (abv != null && abv <= 0.5 && breweryFound && productName.length && beerName.length) {
+        const [shortLeft, shortRight] = [withoutFreeWords(left), withoutFreeWords(right)];
+        if (shortLeft.length && shortRight.length) [left, right] = [shortLeft, shortRight];
+      }
       if (byName) {
         left = left.filter((t) => !/^trappistes?$/.test(t));
         right = right.filter((t) => !/^trappistes?$/.test(t));
@@ -132,6 +164,17 @@ export function createMatcher(beers: KnownBeer[]) {
       if (breweryFound && isDifferentBeer(left, right)) continue;
       const result = compare(left, right);
       const difference = abv != null && beer.abv != null ? Math.abs(abv - beer.abv) : null;
+      const extra = right.filter((t) => !left.some((l) => sameToken(l, t)));
+      if (
+        breweryFound &&
+        difference !== null &&
+        difference <= 0.2 &&
+        left.some((t) => !GENERIC.has(t) && !NUMBER.test(t)) &&
+        left.every((t) => right.some((r) => sameToken(t, r))) &&
+        !extra.some(isVariant)
+      ) {
+        contained.set(beer.bid, { beer, onlyDescriptive: extra.every((t) => DESCRIPTIVE.has(t)) });
+      }
       // Recepten en etiketten schelen vaak een paar tienden; pas boven 1% twijfelen we.
       const abvDiffers = difference !== null && difference > 1;
       const score = result.score + (breweryFound ? 0.2 : 0) - (abvDiffers ? 0.15 : 0);
@@ -152,11 +195,30 @@ export function createMatcher(beers: KnownBeer[]) {
       }
     }
 
+    if (best?.exact) return { kind: "certain", beer: best.beer };
+    // Past er maar één bier en laat de shop alleen de stijl weg, dan is het dat bier.
+    const [first] = contained.values();
+    if (contained.size === 1 && first.onlyDescriptive) return { kind: "certain", beer: first.beer };
     if (!best) return { kind: "none" };
     const nameScore = best.score - (best.breweryFound ? 0.2 : 0);
-    if (best.exact) return { kind: "certain", beer: best.beer };
     // Liever een keer te vaak laten controleren dan een bekend bier als nieuw tonen.
     if (nameScore >= (best.breweryFound ? 0.5 : 0.8)) return { kind: "probable", beer: best.beer };
-    return { kind: "none" };
+    return first ? { kind: "probable", beer: first.beer } : { kind: "none" };
+  };
+}
+
+/**
+ * Voor "streng controleren": de bieren van dezelfde brouwerij met ongeveer hetzelfde percentage.
+ * Bewust ruim: één woord van de brouwerijnaam in de titel is genoeg.
+ */
+export function createBreweryLookup(beers: KnownBeer[]) {
+  const byWord = new Map<string, KnownBeer[]>();
+  const words = (value: string) => tokens(value).filter((t) => t.length > 2 && !BREWERY_NOISE.has(t) && !ARTICLES.has(t));
+  for (const beer of beers) {
+    for (const word of new Set(words(beer.brewery))) byWord.set(word, [...(byWord.get(word) ?? []), beer]);
+  }
+  return (product: Product) => {
+    const found = new Set(words(`${product.brewery ?? ""} ${product.title}`).flatMap((word) => byWord.get(word) ?? []));
+    return [...found].filter((b) => product.abv == null || !b.abv || Math.abs(product.abv - b.abv) <= 0.5);
   };
 }

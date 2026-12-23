@@ -87,3 +87,50 @@ test("samengestelde brouwerijnaam werkt in beide schrijfwijzen", () => {
   expect(own({ title: "Scheldebrouwerij Strandgaper" }).kind).toBe("certain");
   expect(own({ title: "Schelde Strandgaper" }).kind).toBe("certain");
 });
+
+test("herkent Duitse tarwebieren ondanks ß, Weisse en Weizen", () => {
+  const match = createMatcher([
+    { bid: 1, name: "Erdinger Weißbier / Hefe-Weizen", brewery: "Erdinger Weissbräu", abv: 5.3 },
+    { bid: 2, name: "Hefe-Weißbier / Hefe-Weizen / Weissbier", brewery: "Paulaner Brauerei", abv: 5.5 },
+  ]);
+  expect(match({ title: "Erdinger Weissbier", abv: 5.3 })).toMatchObject({ kind: "certain", beer: { bid: 1 } });
+  expect(match({ title: "Paulaner Hefe Weisse", brewery: "Paulaner Brauerei", abv: 5.5 })).toMatchObject({ kind: "certain", beer: { bid: 2 } });
+  expect(match({ title: "Paulaner Hefeweizen", abv: 5.5 })).toMatchObject({ kind: "certain", beer: { bid: 2 } });
+  // Een andere brouwerij is niet hetzelfde bier.
+  expect(match({ title: "Franziskaner Hefe Weisse", abv: 5 })).toEqual({ kind: "none" });
+});
+
+// Gemiste bieren uit echt gebruik. Voeg hier elke nieuwe misser toe, zodat hij niet terugkomt.
+test("herkent bieren die eerder als niet gedronken werden getoond", () => {
+  const beers = [
+    ["Warsteiner", "Fresh 0,0", 0],
+    ["Warsteiner", "Premium Pilsener / German Pilsener", 4.8],
+    ["Stadshaven Brouwerij", "Octopus Blond Non-Alcoholic / 0.4%", 0.4],
+    ["Stadshaven Brouwerij", "Octopus/Kraken Blond", 6],
+    ["WALHALLA Brouwerij", "LUNA Non-Alcoholic IPA", 0.5],
+    ["BrewDog", "Punk IPA Alcohol Free", 0.5],
+    ["Brouwerij De Koninck", "Tripel d'Anvers", 8],
+  ] as const;
+  const match = createMatcher(beers.map(([brewery, name, abv], bid) => ({ bid, brewery, name, abv })));
+  const found = (title: string, abv: number) => {
+    const result = match({ title, abv });
+    return result.kind === "certain" ? result.beer.bid : result.kind;
+  };
+  expect(found("Warsteiner – Fresh", 0)).toBe(0);
+  expect(found("Stadshaven Brouwerij – Octopus", 0.4)).toBe(2);
+  expect(found("Stadshaven Octopus Blond 0.4", 0.4)).toBe(2);
+  // Untappd noemt dit "Octopus/Kraken": dan vragen we het liever.
+  expect(found("Stadshaven Brouwerij Octopus", 6)).toBe("probable");
+  expect(found("Walhalla – Luna", 0.5)).toBe(4);
+  expect(found("BrewDog – Punk AF", 0.5)).toBe(5);
+  expect(found("De Koninck Triple D'Anvers", 8)).toBe(6);
+  // Een barrel aged versie is een ander bier.
+  expect(found("Stadshaven Octopus Blond BA Bourbon", 6)).toBe("none");
+});
+
+test("volgt het Untappd-nummer van de shop, ook als de naam anders is", () => {
+  const match = createMatcher([{ bid: 42, name: "Octopus/Kraken Blond", brewery: "Stadshaven Brouwerij", abv: 6 }]);
+  expect(match({ title: "Heel iets anders", untappdId: 42 })).toMatchObject({ kind: "certain", beer: { bid: 42 } });
+  // Zelfde naam, ander nummer: een ander bier.
+  expect(match({ title: "Stadshaven Octopus Blond", abv: 6, untappdId: 43 })).toEqual({ kind: "none" });
+});

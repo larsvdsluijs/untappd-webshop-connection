@@ -74,6 +74,19 @@
               <button type="button" class="btn" (click)="answer.emit({ key: result.answerKey, value: false })">Nee</button>
             </div>
           }
+          @if (result.status === 'check' && result.similar; as similar) {
+            <div class="flex flex-col gap-2 text-sm">
+              <p class="text-muted">
+                Van deze brouwerij had je al:
+                @for (beer of similar.slice(0, 5); track beer.bid) {<span>{{ beer.name }}{{ $last ? '' : ', ' }}</span>}
+                @if (similar.length > 5) { <span>en {{ similar.length - 5 }} andere</span> }
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="btn" (click)="answer.emit({ key: result.answerKey, value: true })">Heb ik al gehad</button>
+                <button type="button" class="btn" (click)="answer.emit({ key: result.answerKey, value: false })">Nee, nieuw</button>
+              </div>
+            </div>
+          }
           @if (result.answer !== undefined) {
             <p class="text-sm text-muted">
               Jij antwoordde {{ result.answer ? 'ja' : 'nee' }}.
