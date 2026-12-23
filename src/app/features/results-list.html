@@ -1,0 +1,88 @@
+<section class="flex flex-col gap-4" aria-label="Resultaten">
+  <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    @for (result of visible(); track $index) {
+      <li class="card relative flex gap-3 transition hover:border-accent sm:flex-col">
+        @let isFavorite = favorites().has(key(result.product));
+        <button
+          type="button"
+          class="absolute top-2 right-2 grid size-10 cursor-pointer place-items-center rounded-full border border-line bg-surface text-xl transition hover:border-accent"
+          [class.text-accent]="isFavorite"
+          [attr.aria-pressed]="isFavorite"
+          [attr.aria-label]="(isFavorite ? 'Verwijder uit favorieten: ' : 'Voeg toe aan favorieten: ') + result.product.title"
+          (click)="favorite.emit(result.product)"
+        >
+          {{ isFavorite ? '♥' : '♡' }}
+        </button>
+
+        <div class="grid w-20 shrink-0 place-items-center self-start rounded-lg bg-white p-1 sm:h-52 sm:w-full sm:self-auto">
+          @if (result.product.image) {
+            <img [src]="result.product.image" alt="" loading="lazy" class="max-h-24 object-contain sm:max-h-48" />
+          }
+        </div>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <div class="pr-10 sm:pr-0">
+            @if (result.product.url) {
+              <a [href]="result.product.url" target="_blank" rel="noreferrer" class="font-medium underline decoration-accent underline-offset-4">{{ result.product.title }}</a>
+            } @else {
+              <p class="font-medium">{{ result.product.title }}</p>
+            }
+            @if (result.product.brewery) { <p class="text-sm text-muted">{{ result.product.brewery }}</p> }
+          </div>
+          <p class="text-sm text-muted">
+            {{ result.product.style ?? result.type }}
+            @if (result.country) { <span> · {{ result.country }}</span> }
+            @if (result.product.abv != null) { <span> · {{ result.product.abv }}%</span> }
+            @if (result.product.volume) { <span> · {{ result.product.volume }} cl</span> }
+          </p>
+          <div class="mt-auto flex flex-wrap items-center justify-between gap-2">
+            <span class="text-lg font-semibold">
+              @if (result.product.price) { {{ result.product.price | currency: 'EUR' }} }
+            </span>
+            @if (result.product.rating) {
+              <span class="text-sm" [attr.title]="result.product.ratings ? result.product.ratings + ' beoordelingen' : null">★ {{ result.product.rating }} Untappd</span>
+            }
+          </div>
+          @if (hasOwnExport()) {
+            <span class="self-start rounded-full px-3 py-1 text-sm font-medium" [class]="styles[result.status]">{{ labels[result.status] }}</span>
+          }
+          @if (showShop()) {
+            <p class="text-sm text-muted">{{ favorites().get(key(result.product)) }}</p>
+          }
+          @if (friendNames().length && result.status !== 'unknown') {
+            <ul class="flex flex-wrap gap-1.5 text-sm" aria-label="Vrienden">
+              @for (name of friendNames(); track name) {
+                @let drank = result.friends.includes(name);
+                <li class="rounded-full border px-2.5 py-0.5" [class]="drank ? 'border-blue-600 bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200' : 'border-line text-muted'">
+                  {{ name }}: {{ drank ? (result.confirmed ? 'wel' : 'misschien') : 'niet' }}
+                </li>
+              }
+            </ul>
+            @if (result.status === 'drunk' && result.friends.length) {
+              <p class="text-sm font-medium">Jij en {{ result.friends.join(', ') }} hebben dit gehad.</p>
+            }
+          }
+          @if (result.status === 'check' && result.beer) {
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="text-muted">Is dit {{ result.beer.brewery }} – {{ result.beer.name }}@if (result.beer.abv) { ({{ result.beer.abv }}%)}?</span>
+              <button type="button" class="btn" (click)="answer.emit({ key: result.answerKey, value: true })">Ja</button>
+              <button type="button" class="btn" (click)="answer.emit({ key: result.answerKey, value: false })">Nee</button>
+            </div>
+          }
+          @if (result.answer !== undefined) {
+            <p class="text-sm text-muted">
+              Jij antwoordde {{ result.answer ? 'ja' : 'nee' }}.
+              <button type="button" class="cursor-pointer underline" (click)="answer.emit({ key: result.answerKey, value: null })">Ongedaan maken</button>
+            </p>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="card col-span-full text-muted">Geen bieren met deze filters.</li>
+    }
+  </ul>
+
+  @if (results().length > visible().length) {
+    <button type="button" class="btn self-center" (click)="showMore()">Toon meer</button>
+  }
+</section>

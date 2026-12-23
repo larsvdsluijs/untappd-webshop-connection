@@ -1,0 +1,88 @@
+<nav class="mx-auto flex max-w-[110rem] flex-wrap items-center gap-3 px-4 py-3" aria-label="Hoofdmenu">
+  <span class="mr-auto flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+    <img src="logo.svg" alt="" width="36" height="36" class="size-9" />
+    Heb ik dit bier al gehad?
+  </span>
+
+  <label class="flex w-full items-center gap-2 text-sm font-medium sm:w-auto">
+    Webshop
+    <select class="field min-w-0 flex-1" (change)="shopChange.emit($any($event.target).value)">
+      <option value="" disabled [selected]="!shopId()">Kies een webshop</option>
+      @for (shop of shops; track shop.id) {
+        <option [value]="shop.id" [selected]="shop.id === shopId()">{{ shop.name }}</option>
+      }
+    </select>
+  </label>
+
+  <!-- Op mobiel één rij met even brede knoppen; vanaf sm staan ze los in de balk. -->
+  <div class="flex w-full gap-2 max-sm:*:flex-1 max-sm:*:px-2 sm:contents">
+  @if (me()) {
+    <label class="btn focus-within:ring-2 focus-within:ring-foreground">
+      <span>Nieuwe CSV<span class="hidden sm:inline"> uploaden</span></span>
+      <input type="file" accept=".csv" class="sr-only" (change)="load($event, true)" />
+    </label>
+  }
+
+  <button
+    type="button"
+    class="btn"
+    [class]="favoritesOpen() ? 'border-accent bg-accent text-neutral-950' : ''"
+    [attr.aria-pressed]="favoritesOpen()"
+    (click)="favoritesOpen.set(!favoritesOpen())"
+  >
+    <span class="mr-1 hidden sm:inline">♥</span> Favorieten ({{ favoriteCount() }})
+  </button>
+
+  <button type="button" class="btn" [attr.aria-expanded]="friendsOpen()" (click)="friendsOpen.set(!friendsOpen())">
+    Vrienden ({{ friends().length }})
+  </button>
+  </div>
+</nav>
+
+<div class="mx-auto max-w-[110rem] px-4 pb-3">
+  @if (me(); as own) {
+    <p role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-green-600 bg-green-100 px-3 py-2 text-green-900 dark:bg-green-950 dark:text-green-200">
+      <strong>✓ Je CSV is geladen</strong>
+      <span class="text-sm">{{ own.beers.length }} bieren, op {{ own.importedAt | date: 'dd-MM-yyyy' }} om {{ own.importedAt | date: 'HH:mm' }}</span>
+      <button type="button" class="-my-2 ml-auto min-h-11 sm:my-0 cursor-pointer text-sm underline sm:min-h-0" (click)="remove(own)">CSV wissen</button>
+    </p>
+  } @else {
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border-2 border-dashed border-accent px-3 py-3">
+      <div class="mr-auto flex flex-col gap-1">
+        <p class="font-semibold">Nog geen CSV geladen</p>
+        <p class="text-sm text-muted">Daarom kunnen we niet zien welke bieren je al hebt gedronken.</p>
+        <a class="self-start text-sm underline decoration-accent underline-offset-4" href="https://untappd.com/account/privacy" target="_blank" rel="noreferrer">
+          Export aanvragen bij Untappd
+        </a>
+      </div>
+      <label class="btn-primary focus-within:ring-2 focus-within:ring-foreground">
+        Mijn CSV uploaden
+        <input type="file" accept=".csv" class="sr-only" (change)="load($event, true)" />
+      </label>
+    </div>
+  }
+  @if (error()) {
+    <p role="alert" class="mt-2 text-red-700 dark:text-red-300">{{ error() }}</p>
+  }
+</div>
+
+@if (friendsOpen()) {
+  <div class="mx-auto flex max-w-[110rem] flex-col gap-3 border-t border-line px-4 py-3 text-sm">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <label class="flex flex-col gap-1 font-medium">
+        Naam van een vriend
+        <input class="field" maxlength="40" [value]="friendName()" (input)="friendName.set($any($event.target).value)" />
+      </label>
+      <label class="flex flex-col gap-1 font-medium">
+        CSV van die vriend
+        <input type="file" accept=".csv" class="field w-full disabled:opacity-50" [disabled]="!friendName().trim()" (change)="load($event, false)" />
+      </label>
+    </div>
+    @for (person of friends(); track person.name) {
+      <p class="flex items-center gap-3">
+        <span><strong>{{ person.name }}</strong>: {{ person.beers.length }} bieren</span>
+        <button type="button" class="btn" (click)="remove(person)">Verwijderen</button>
+      </p>
+    }
+  </div>
+}

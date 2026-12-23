@@ -1,0 +1,124 @@
+<div class="card flex flex-col gap-5 text-sm">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold">Filters</h2>
+    <button type="button" class="btn disabled:opacity-40" [disabled]="!active()" (click)="reset()">Wis filters</button>
+  </div>
+
+  <input type="search" class="field" aria-label="Zoeken" placeholder="Zoek bier, brouwerij of stijl" [value]="filters().search" (input)="set('search', $any($event.target).value)" />
+
+  <fieldset class="flex flex-col gap-1.5 disabled:opacity-50" [disabled]="!hasOwnExport()">
+    <legend class="mb-1.5 font-semibold">Mijn status</legend>
+    @if (!hasOwnExport()) {
+      <p class="text-muted">Upload eerst je CSV.</p>
+    }
+    @for (status of statuses; track status.value) {
+      <label class="flex min-h-10 items-center gap-2 sm:min-h-0">
+        <input type="radio" name="status" class="size-5 shrink-0 accent-accent sm:size-4" [checked]="filters().status === status.value" (change)="set('status', status.value)" />
+        {{ status.label }}
+      </label>
+    }
+  </fieldset>
+
+  <div class="flex flex-col gap-3">
+    <h3 class="font-semibold">Vrienden</h3>
+    @for (name of friendNames(); track name) {
+      <fieldset>
+        <legend class="mb-1.5">Heeft <strong>{{ name }}</strong> het gedronken?</legend>
+        <div class="flex flex-wrap gap-1.5">
+          @for (choice of friendChoices; track choice.value) {
+            <button
+              type="button"
+              class="cursor-pointer rounded-full border px-3 py-2 transition sm:px-2.5 sm:py-1 hover:border-accent disabled:cursor-default disabled:opacity-40"
+              [class]="filters().perFriend[name] === choice.value ? 'border-accent bg-accent text-neutral-950' : 'border-line'"
+              [attr.aria-pressed]="filters().perFriend[name] === choice.value"
+              [disabled]="choice.needsOwn && !hasOwnExport()"
+              (click)="chooseFriend(name, choice.value)"
+            >
+              {{ choice.label }}
+            </button>
+          }
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="text-muted">Voeg eerst een vriend toe via de knop "Vrienden" bovenaan.</p>
+    }
+    @if (friendNames().length > 1) {
+      <label class="flex flex-col gap-1.5">
+        Alle vrienden samen
+        <select class="field" (change)="set('friends', $any($event.target).value)">
+          <option value="all" [selected]="filters().friends === 'all'">Maakt niet uit</option>
+          <option value="some" [selected]="filters().friends === 'some'">Door minstens één vriend gedronken</option>
+          <option value="every" [selected]="filters().friends === 'every'">Door alle vrienden gedronken</option>
+          <option value="none" [selected]="filters().friends === 'none'">Door geen vriend gedronken</option>
+        </select>
+      </label>
+    }
+  </div>
+
+  <fieldset>
+    <legend class="mb-1.5 font-semibold">Alcohol (%)</legend>
+    <div class="flex items-center gap-2">
+      <input type="number" class="field w-full min-w-0" min="0" step="0.5" placeholder="van" aria-label="Alcohol vanaf" [value]="filters().abvMin ?? ''" (input)="setNumber('abvMin', $event)" />
+      <input type="number" class="field w-full min-w-0" min="0" step="0.5" placeholder="tot" aria-label="Alcohol tot en met" [value]="filters().abvMax ?? ''" (input)="setNumber('abvMax', $event)" />
+    </div>
+    @if (withoutAbv() > results().length / 10) {
+      <p class="mt-1.5 text-muted">Van {{ withoutAbv() }} bieren geeft deze shop geen percentage door. Die vallen weg als je hier iets invult.</p>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend class="mb-1.5 font-semibold">Prijs (€)</legend>
+    <div class="flex items-center gap-2">
+      <input type="number" class="field w-full min-w-0" min="0" step="0.5" placeholder="van" aria-label="Prijs vanaf" [value]="filters().priceMin ?? ''" (input)="setNumber('priceMin', $event)" />
+      <input type="number" class="field w-full min-w-0" min="0" step="0.5" placeholder="tot" aria-label="Prijs tot en met" [value]="filters().priceMax ?? ''" (input)="setNumber('priceMax', $event)" />
+    </div>
+  </fieldset>
+
+  @if (hasRatings()) {
+    <label class="flex flex-col gap-1.5 font-semibold">
+      Untappd-score
+      <select class="field font-normal" (change)="set('ratingMin', +$any($event.target).value || null)">
+        <option value="" [selected]="filters().ratingMin === null">Maakt niet uit</option>
+        @for (step of ratingSteps; track step) {
+          <option [value]="step" [selected]="filters().ratingMin === step">★ {{ step }} en hoger</option>
+        }
+      </select>
+    </label>
+  }
+
+  @for (group of groups(); track group.key) {
+    <details [open]="group.key === 'types' || group.key === 'substyles' || filters()[group.key].length > 0">
+      <summary class="cursor-pointer py-2 font-semibold sm:py-0">
+        {{ group.title }}
+        @if (filters()[group.key].length) { <span class="text-accent">({{ filters()[group.key].length }})</span> }
+      </summary>
+      <div class="mt-2 flex flex-wrap gap-1.5">
+        @for (option of group.options; track option.value) {
+          <button
+            type="button"
+            class="cursor-pointer rounded-full border px-3 py-2 transition sm:px-2.5 sm:py-1 hover:border-accent"
+            [class]="filters()[group.key].includes(option.value) ? 'border-accent bg-accent text-neutral-950' : 'border-line'"
+            [attr.aria-pressed]="filters()[group.key].includes(option.value)"
+            (click)="toggle(group.key, option.value)"
+          >
+            {{ option.value }} <span class="opacity-60">{{ option.count }}</span>
+          </button>
+        }
+      </div>
+    </details>
+  }
+
+  <fieldset class="flex min-w-0 flex-col gap-2">
+    <legend class="mb-1.5 font-semibold">Brouwerij</legend>
+    <input type="search" class="field" aria-label="Zoek brouwerij" placeholder="Zoek brouwerij" (input)="brewerySearch.set($any($event.target).value)" />
+    <div class="flex max-h-56 flex-col overflow-y-auto py-1 pr-4 pl-1 sm:gap-1">
+      @for (brewery of shownBreweries(); track brewery.value) {
+        <label class="flex min-h-10 shrink-0 items-center gap-2 sm:min-h-6">
+          <input type="checkbox" class="m-0 size-5 shrink-0 accent-accent sm:size-4" [checked]="filters().breweries.includes(brewery.value)" (change)="toggle('breweries', brewery.value)" />
+          <span class="min-w-0 flex-1 truncate">{{ brewery.value }}</span>
+          <span class="text-muted">{{ brewery.count }}</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+</div>

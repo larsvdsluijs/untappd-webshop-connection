@@ -1,0 +1,14 @@
+/node_modules
+/dist
+/.angular
+.DS_Store
+
+# persoonlijke exportbestanden
+*.csv
+
+# opgehaalde assortimenten (maak opnieuw met: npm run shops)
+/public/catalogs/*.json
+
+# editorinstellingen
+.idea/
+*.iml
