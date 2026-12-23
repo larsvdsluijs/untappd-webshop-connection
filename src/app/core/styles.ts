@@ -63,7 +63,7 @@ const SUBSTYLES: [string, RegExp][] = [
   ['Black IPA', /\bblack( \w+)? ipa\b/],
   ['Sour IPA', /\bsour( \w+)? ipa\b/],
   ['Milkshake', /\bmilkshake\b/],
-  ['Pale Ale', /\b(pale ale|apa)\b/],
+  ['Pale Ale', /\b((?<!india )pale ale|apa)\b/],
   ['Imperial Stout', /\b(imperial|russian)( \w+){0,2} stout\b/],
   ['Pastry Stout', /\bpastry( \w+)? stout\b/],
   ['Milk / Sweet Stout', /\b(milk|sweet)( \w+)? stout\b/],

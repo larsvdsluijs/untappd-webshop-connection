@@ -15,6 +15,7 @@ export const SHOPS: Shop[] = [
   { id: 'bierliefhebber', name: 'De Bierliefhebber', source: { type: 'bestand', path: 'catalogs/bierliefhebber.json' } },
   { id: 'bierbink', name: 'Bierbink', source: { type: 'bestand', path: 'catalogs/bierbink.json' } },
   { id: 'bierloods22', name: 'Bierloods22', source: { type: 'bestand', path: 'catalogs/bierloods22.json' } },
+  { id: 'ondernulpuntvijf', name: 'OnderNulPuntVijf', source: { type: 'bestand', path: 'catalogs/ondernulpuntvijf.json' } },
 ];
 
 export interface Catalog {

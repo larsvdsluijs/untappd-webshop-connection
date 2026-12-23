@@ -27,3 +27,17 @@ test('slaat uitverkochte producten en niet-bier over', () => {
   expect(toProduct('x', { ...item, variants: [{ available: false, price: '1' }] })).toBeNull();
   expect(toProduct('x', { ...item, product_type: 'Merch' })).toBeNull();
 });
+
+test('neemt de omschrijving over als platte tekst', () => {
+  const item = {
+    title: 'Bier',
+    handle: 'bier',
+    vendor: 'Brouwerij',
+    product_type: 'Blik',
+    tags: [],
+    body_html: '<p>Oorsprong: Estland</p><p>Untappd Score: 3.65</p><p>Fruit &amp; hop.</p><p>Fris.</p>',
+    variants: [{ available: true, price: '3.00' }],
+    images: [],
+  };
+  expect(toProduct('https://shop.test', item)?.description).toBe('Fruit & hop.\n\nFris.');
+});

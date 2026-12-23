@@ -1,0 +1,82 @@
+@let product = result().product;
+<article class="mx-auto flex max-w-5xl flex-col gap-4">
+  <nav aria-label="Kruimelpad">
+    <ol class="flex min-w-0 items-center gap-2 text-sm">
+      <li><a routerLink="/" class="inline-flex min-h-11 items-center text-accent hover:underline sm:min-h-0">Home</a></li>
+      <li aria-hidden="true" class="text-muted">›</li>
+      <li><button type="button" class="min-h-11 cursor-pointer text-accent hover:underline sm:min-h-0" (click)="typeChosen.emit(result().type)">{{ result().type }}</button></li>
+      <li aria-hidden="true" class="text-muted">›</li>
+      <li class="min-w-0 truncate text-muted" aria-current="page">{{ product.title }}</li>
+    </ol>
+  </nav>
+
+  <div class="card flex flex-col gap-6 md:flex-row md:items-start">
+    <div class="grid shrink-0 place-items-center rounded-lg bg-white p-3 md:w-80">
+      @if (image()) {
+        <!-- Het kleine plaatje uit het overzicht staat al in de cache en blijft zichtbaar tot het grote binnen is. -->
+        <img
+          [src]="image()"
+          [alt]="product.title"
+          class="h-96 w-full bg-contain bg-center bg-no-repeat object-contain"
+          [style.background-image]="'url(&quot;' + product.image + '&quot;)'"
+        />
+      } @else {
+        <p class="py-16 text-sm text-neutral-600">Geen afbeelding</p>
+      }
+    </div>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-4">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ product.title }}</h1>
+        @if (product.brewery) { <p class="text-muted">{{ product.brewery }}</p> }
+      </div>
+
+      @if (hasOwnExport()) {
+        <span class="self-start rounded-full px-3 py-1 text-sm font-medium" [class]="styles[result().status]">{{ labels[result().status] }}</span>
+      }
+      @if (friendNames().length && result().status !== 'unknown') {
+        <ul class="flex flex-wrap gap-1.5 text-sm" aria-label="Vrienden">
+          @for (name of friendNames(); track name) {
+            <li class="rounded-full border border-line px-2.5 py-0.5">{{ name }}: {{ result().friends.includes(name) ? (result().confirmed ? 'wel' : 'misschien') : 'niet' }}</li>
+          }
+        </ul>
+      }
+      @if (result().status === 'check' && result().beer; as beer) {
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-muted">Is dit {{ beer.brewery }} – {{ beer.name }}@if (beer.abv) { ({{ beer.abv }}%)}?</span>
+          <button type="button" class="btn" (click)="answer.emit({ key: result().answerKey, value: true })">Ja</button>
+          <button type="button" class="btn" (click)="answer.emit({ key: result().answerKey, value: false })">Nee</button>
+        </div>
+      }
+      @if (result().answer !== undefined) {
+        <p class="text-sm text-muted">
+          Jij antwoordde {{ result().answer ? 'ja' : 'nee' }}.
+          <button type="button" class="cursor-pointer underline" (click)="answer.emit({ key: result().answerKey, value: null })">Ongedaan maken</button>
+        </p>
+      }
+
+      @if (product.price) { <p class="text-3xl font-semibold">{{ product.price | currency: 'EUR' }}</p> }
+      <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        @if (product.url) {
+          <a class="btn-primary" [href]="product.url" target="_blank" rel="noreferrer">Bestellen bij {{ shopName() || 'de webshop' }} ↗</a>
+        }
+        <button type="button" class="btn" [attr.aria-pressed]="isFavorite()" (click)="favorite.emit()">{{ isFavorite() ? '♥ Favoriet' : '♡ Bewaar als favoriet' }}</button>
+        <a class="btn" [href]="untappdUrl()" target="_blank" rel="noreferrer">{{ result().beer ? 'Bekijk op Untappd' : 'Zoek op Untappd' }} ↗</a>
+      </div>
+
+      <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-line pt-4 text-sm">
+        @for (fact of facts(); track fact[0]) {
+          <dt class="text-muted">{{ fact[0] }}</dt>
+          <dd>{{ fact[1] }}</dd>
+        }
+      </dl>
+    </div>
+  </div>
+
+  @if (product.description) {
+    <section class="card">
+      <h2 class="mb-2 font-semibold">Over dit bier</h2>
+      <p class="max-w-prose whitespace-pre-line">{{ product.description }}</p>
+    </section>
+  }
+</article>

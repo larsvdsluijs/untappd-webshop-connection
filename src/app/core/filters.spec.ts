@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Result } from './compare';
-import { activeCount, applyFilters, NO_FILTERS } from './filters';
+import { activeCount, applyFilters, NO_FILTERS, substylesWithin } from './filters';
 import { alcoholClass, beerSubstyles, beerTraits, beerType } from './styles';
 
 const result = (title: string, over: Partial<Result> & { abv?: number; price?: number } = {}): Result => ({
@@ -61,4 +61,11 @@ test('filtert per vriend, ook op allebei of geen van beiden', () => {
   expect(pick('no')).toEqual(['Alleen ik', 'Bourbon BA Imperial Stout', 'Onbekend Blond']);
   expect(pick('both')).toEqual(['Samen']);
   expect(pick('neither')).toEqual(['Onbekend Blond']);
+});
+
+test('toont alleen stijlen die bij de gekozen biersoort horen', () => {
+  const mixed = [result('Hazy IPA'), result('Oude Geuze Lambic')];
+  expect(substylesWithin(mixed, ['IPA'])).toEqual(['New England / Hazy']);
+  expect(substylesWithin(mixed, [])).toEqual(['New England / Hazy', 'Lambic / Geuze']);
+  expect(beerSubstyles({ title: 'India Pale Ale' })).toEqual([]);
 });

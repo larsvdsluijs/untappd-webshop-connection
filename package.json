@@ -8,7 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "deploy": "gh workflow run publish.yml",
-    "shops": "node tools/fetch-misterhop.mjs && node tools/fetch-hoptimaal.mjs && node tools/fetch-woo.mjs && node tools/fetch-bierbink.mjs && node tools/fetch-bierloods22.mjs"
+    "shops": "node tools/fetch-misterhop.mjs && node tools/fetch-hoptimaal.mjs && node tools/fetch-woo.mjs && node tools/fetch-bierbink.mjs && node tools/fetch-bierloods22.mjs && node tools/fetch-ondernulpuntvijf.mjs"
   },
   "private": true,
   "packageManager": "npm@11.16.0",

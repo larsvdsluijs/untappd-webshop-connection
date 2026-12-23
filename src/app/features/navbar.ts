@@ -1,12 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, model, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Person } from '../core/compare';
 import { parseExport } from '../core/parse-export';
 import { SHOPS } from '../shops/shops';
 
 @Component({
   selector: 'app-navbar',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   templateUrl: './navbar.html',
   host: { class: 'block border-b border-line bg-surface lg:sticky lg:top-0 lg:z-10' },
 })
@@ -16,6 +17,7 @@ export class Navbar {
   readonly favoriteCount = input.required<number>();
   readonly favoritesOpen = model.required<boolean>();
   readonly shopChange = output<string>();
+  readonly home = output<void>();
   readonly peopleChange = output<Person[]>();
 
   protected readonly shops = SHOPS;

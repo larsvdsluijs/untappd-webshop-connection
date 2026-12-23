@@ -1,18 +1,23 @@
-import { Component, computed, ElementRef, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, NavigationStart, Router, RouterLink } from '@angular/router';
 import { matchProducts, Person, toResult } from './core/compare';
 import { activeCount, applyFilters, Filters, NO_FILTERS } from './core/filters';
 import { Favorite, favoriteKey, toggleFavorite } from './core/favorites';
 import { ShopProduct } from './core/product';
+import { beerSlug } from './core/beer-slug';
 import { storedSignal } from './core/stored';
+import { BeerDetail } from './features/beer-detail';
 import { FilterPanel } from './features/filter-panel';
 import { Navbar } from './features/navbar';
 import { ResultsList } from './features/results-list';
 import { fetchCatalog } from './shops/catalog';
+import { cachedCatalog } from './shops/catalog-cache';
 import { Catalog, SHOPS } from './shops/shops';
 
 @Component({
   selector: 'app-root',
-  imports: [Navbar, FilterPanel, ResultsList],
+  imports: [Navbar, FilterPanel, ResultsList, BeerDetail, RouterLink],
   templateUrl: './app.html',
   host: { '(document:keydown.escape)': 'closeFilters()' },
 })
@@ -50,8 +55,67 @@ export class App {
   protected readonly filtered = computed(() => applyFilters(this.results(), this.filters(), this.friendNames().length));
   protected readonly activeFilters = computed(() => activeCount(this.filters()));
 
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly url = signal(this.router.url);
+  private overviewScroll = 0;
+  protected readonly resetKey = computed(() => [this.filters(), this.shopId.value(), this.favoritesOpen()]);
+
+  protected readonly onDetail = computed(() => this.url().startsWith('/bier/'));
+  /** Shop en bier uit de route /bier/:shop/:beer. */
+  private readonly route = computed(() => {
+    const [, shop, beer] = this.router.parseUrl(this.url()).root.children['primary']?.segments.map((s) => s.path) ?? [];
+    return { shop: SHOPS.find((s) => s.id === shop), beer };
+  });
+  protected readonly detail = computed(() => {
+    const { shop, beer } = this.route();
+    if (!shop || !beer) return undefined;
+    // Eerst het actuele assortiment; een favoriet tonen we ook als de shop niet geladen is.
+    const product =
+      this.catalogs()[shop.id]?.products.find((p) => beerSlug(p) === beer) ??
+      this.favorites.value().find((f) => f.shop === shop.name && beerSlug(f.product) === beer)?.product;
+    return product && toResult(matchProducts([product], this.people.value())[0], this.answers.value());
+  });
+  protected readonly detailShop = computed(() => this.route().shop?.name ?? '');
+
+  protected readonly linkFor = (product: ShopProduct) => {
+    const favoriteShop = this.favoritesOpen() ? this.favoriteShops().get(favoriteKey(product)) : undefined;
+    return ['/bier', SHOPS.find((s) => s.name === favoriteShop)?.id ?? this.shopId.value(), beerSlug(product)];
+  };
+
   constructor() {
+    // We herstellen de scrollpositie zelf; de browser zou dat te vroeg doen.
+    history.scrollRestoration = 'manual';
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationStart && !this.onDetail()) this.overviewScroll = window.scrollY;
+      if (event instanceof NavigationEnd) {
+        this.url.set(event.urlAfterRedirects);
+        // Een gedeelde link kan naar een andere shop wijzen dan de gekozen.
+        const shop = this.route().shop;
+        if (this.onDetail() && !this.favoritesOpen() && shop && shop.id !== this.shopId.value()) {
+          this.overviewScroll = 0;
+          this.switchShop(shop.id);
+        }
+        // Pas scrollen als de juiste weergave op het scherm staat.
+        afterNextRender(() => window.scrollTo(0, this.onDetail() ? 0 : this.overviewScroll), { injector: this.injector });
+      }
+    });
     this.load();
+  }
+
+  /** Klik op het logo: bovenaan het gewone overzicht. De router regelt het wisselen van pagina. */
+  protected goHome() {
+    if (this.favoritesOpen()) this.showFavorites(false);
+    this.overviewScroll = 0;
+    // Sta je al op het overzicht, dan navigeert er niets en scrollen we zelf.
+    if (!this.onDetail()) window.scrollTo(0, 0);
+  }
+
+  /** Vanuit het kruimelpad: het overzicht met alleen deze biersoort. */
+  protected showType(type: string) {
+    this.filters.set({ ...NO_FILTERS, sort: this.filters().sort, types: [type] });
+    this.overviewScroll = 0;
+    this.router.navigateByUrl('/');
   }
 
   protected updatePeople(people: Person[]) {
@@ -83,18 +147,27 @@ export class App {
   }
 
   protected showFavorites(open: boolean) {
+    this.overviewScroll = 0;
+    this.router.navigateByUrl('/');
     this.favoritesOpen.set(open);
     // Filterkeuzes uit de andere weergave zouden hier bieren verbergen.
     this.filters.set({ ...NO_FILTERS, sort: this.filters().sort });
   }
 
   protected toggle(product: ShopProduct) {
-    const shop = this.favoriteShops().get(favoriteKey(product)) ?? this.shop()?.name ?? '';
+    const known = this.favoriteShops().get(favoriteKey(product));
+    const shop = known ?? (this.onDetail() ? this.detailShop() : (this.shop()?.name ?? ''));
     this.favorites.set(toggleFavorite(this.favorites.value(), shop, product));
   }
 
   protected selectShop(id: string) {
+    this.overviewScroll = 0;
+    this.router.navigateByUrl('/');
     this.favoritesOpen.set(false);
+    this.switchShop(id);
+  }
+
+  private switchShop(id: string) {
     this.shopId.set(id);
     // Brouwerijen en soorten verschillen per shop, dus die keuzes vervallen.
     this.filters.update((f) => ({ ...f, types: [], traits: [], breweries: [], packaging: [], volumes: [] }));
@@ -109,9 +182,11 @@ export class App {
 
     this.loading.set(`${shop.name} ophalen…`);
     try {
-      const catalog = await fetchCatalog(shop, (n) => {
-        if (this.shopId.value() === shop.id) this.loading.set(`${shop.name} ophalen… ${n} producten`);
-      });
+      const catalog = await cachedCatalog(shop.id, () =>
+        fetchCatalog(shop, (n) => {
+          if (this.shopId.value() === shop.id) this.loading.set(`${shop.name} ophalen… ${n} producten`);
+        }),
+      );
       this.catalogs.update((all) => ({ ...all, [shop.id]: catalog }));
     } catch (error) {
       if (this.shopId.value() === shop.id) this.error.set(error instanceof Error ? error.message : `${shop.name} is niet bereikbaar.`);

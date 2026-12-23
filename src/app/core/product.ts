@@ -4,6 +4,8 @@ export interface ShopProduct {
   style?: string;
   /** Begin van de omschrijving; alleen gebruikt om de soort te bepalen. */
   hint?: string;
+  /** De tekst van de webshop over dit bier, met regeleinden. */
+  description?: string;
   abv?: number | null;
   price?: number | null;
   /** Inhoud in cl. */

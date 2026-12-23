@@ -39,3 +39,4 @@ Beperking: een bier dat in geen geladen export staat, telt als nieuw. Een sterk 
 - Niet toegevoegd: BierXL (disclaimer verbiedt hergebruik zonder schriftelijke toestemming); GeheimBiertje, Dare to Drink Different, Hop in Craftbier en Uiltje (weren AI-crawlers in robots.txt).
 - Daarna toegevoegd: Bierbink (`tools/fetch-bierbink.mjs`, overzichtspagina's) en Bierloods22 (`tools/fetch-bierloods22.mjs`, Lightspeed `?format=json`, 2 s tussen verzoeken zoals hun robots.txt vraagt). In hun robots.txt en voorwaarden is geen verbod gevonden.
 - Niet verder onderzocht: Hops & Hopes (geen openbare productlijst).
+- Daarna toegevoegd: OnderNulPuntVijf (`tools/fetch-ondernulpuntvijf.mjs`, productlijst in de winkelpagina en per nieuw bier de productpagina, 2 s tussen verzoeken). In hun robots.txt en voorwaarden is geen verbod gevonden.

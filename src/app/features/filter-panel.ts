@@ -1,6 +1,6 @@
 import { Component, computed, input, model, signal } from '@angular/core';
 import { Result } from '../core/compare';
-import { activeCount, Filters, FriendChoice, NO_FILTERS, volumeGroup } from '../core/filters';
+import { activeCount, Filters, FriendChoice, NO_FILTERS, substylesWithin, volumeGroup } from '../core/filters';
 import { normalizeName } from '../core/normalize';
 
 type ListKey = 'types' | 'substyles' | 'alcohol' | 'countries' | 'traits' | 'breweries' | 'packaging' | 'volumes';
@@ -50,7 +50,7 @@ export class FilterPanel {
   protected readonly withoutAbv = computed(() => this.results().filter((r) => r.product.abv == null).length);
 
   private readonly types = computed(() => options(this.results().map((r) => r.type)));
-  private readonly substyles = computed(() => options(this.results().flatMap((r) => r.substyles)));
+  private readonly substyles = computed(() => options(substylesWithin(this.results(), this.filters().types)));
   private readonly alcohol = computed(() => options(this.results().map((r) => r.alcohol)));
   private readonly countries = computed(() => options(this.results().map((r) => r.country)));
   protected readonly hasRatings = computed(() => this.results().some((r) => r.product.rating));
@@ -88,7 +88,13 @@ export class FilterPanel {
 
   protected toggle(key: ListKey, value: string) {
     const current = this.filters()[key];
-    this.set(key, current.includes(value) ? current.filter((v) => v !== value) : [...current, value]);
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    this.set(key, next);
+    if (key === 'types') {
+      // Een stijl die niet bij de gekozen biersoort hoort, zou onzichtbaar alles wegfilteren.
+      const available = new Set(substylesWithin(this.results(), next));
+      this.set('substyles', this.filters().substyles.filter((s) => available.has(s)));
+    }
   }
 
   protected setNumber(key: 'abvMin' | 'abvMax' | 'priceMin' | 'priceMax', event: Event) {

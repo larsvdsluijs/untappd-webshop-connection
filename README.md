@@ -6,7 +6,7 @@ Vergelijkt het assortiment van een bierwebshop met je Untappd-export. Angular + 
 
 ```bash
 npm install
-npm run shops   # haalt Mister Hop, Beer Dudes, De Bierliefhebber, Bierbink, Bierloods22 en de extra gegevens van Hoptimaal op (de eerste keer bijna een uur door Bierloods22, daarna enkele minuten)
+npm run shops   # haalt Mister Hop, Beer Dudes, De Bierliefhebber, Bierbink, Bierloods22, OnderNulPuntVijf en de extra gegevens van Hoptimaal op (de eerste keer een paar uur door de productpagina's, daarna alleen nieuwe bieren)
 npm start       # http://localhost:4200
 npm test
 npm run build   # statische site in dist/
@@ -23,7 +23,7 @@ GitHub zet een nachtelijke taak uit als er 60 dagen niets aan de repository is v
 
 1. Untappd > Settings > Email & Privacy > Request Data Export. Download de check-ins (CSV).
 2. Upload het via de navigatiebalk.
-3. Kies daar ook een webshop. Hoptimaal en Brother Beer worden live opgehaald; Mister Hop, Beer Dudes, De Bierliefhebber, Bierbink en Bierloods22 zijn zo actueel als de laatste `npm run shops`.
+3. Kies daar ook een webshop. Hoptimaal en Brother Beer worden live opgehaald; Mister Hop, Beer Dudes, De Bierliefhebber, Bierbink, Bierloods22 en OnderNulPuntVijf zijn zo actueel als de laatste `npm run shops`.
 
 ## Waar staat wat
 

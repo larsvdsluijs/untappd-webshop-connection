@@ -11,6 +11,9 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 40;
 
 const text = (html) => parse(html ?? '').text.replace(/\s+/g, ' ').trim();
+/** Met regeleinden, en zonder het blokje met gegevens onderaan. */
+const paragraphs = (html) =>
+  parse(html ?? '').structuredText.split(/\bDetails\s+Inhoud:/i)[0].trim().replace(/\n+/g, '\n\n') || undefined;
 /** De eerste waarde van het kenmerk waarvan de naam zo begint ("Brouwer" of "Brouwerij ->"). */
 const term = (item, name) => text(item.attributes.find((a) => a.name.startsWith(name))?.terms[0]?.name) || undefined;
 const number = (value) => (value ? Number(value.replace(',', '.')) : null);
@@ -33,6 +36,7 @@ function toProduct(item) {
     abv: number(abv),
     volume: number(volume) ?? undefined,
     hint: body.slice(0, 200),
+    description: paragraphs(item.description || item.short_description),
     price: Number(item.prices.price) / 10 ** item.prices.currency_minor_unit || null,
     url: item.permalink,
     image: item.images[0]?.thumbnail || item.images[0]?.src,

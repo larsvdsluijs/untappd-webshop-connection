@@ -16,17 +16,16 @@
 
         <div class="grid w-20 shrink-0 place-items-center self-start rounded-lg bg-white p-1 sm:h-52 sm:w-full sm:self-auto">
           @if (result.product.image) {
-            <img [src]="result.product.image" alt="" loading="lazy" class="max-h-24 object-contain sm:max-h-48" />
+            <!-- De titel is de link voor toetsenbord en schermlezer; het plaatje is een extra klikvlak. -->
+            <a [routerLink]="linkFor()(result.product)" tabindex="-1" aria-hidden="true">
+              <img [src]="result.product.image" alt="" loading="lazy" class="max-h-24 object-contain sm:max-h-48" />
+            </a>
           }
         </div>
 
         <div class="flex min-w-0 flex-1 flex-col gap-2">
           <div class="pr-10 sm:pr-0">
-            @if (result.product.url) {
-              <a [href]="result.product.url" target="_blank" rel="noreferrer" class="font-medium underline decoration-accent underline-offset-4">{{ result.product.title }}</a>
-            } @else {
-              <p class="font-medium">{{ result.product.title }}</p>
-            }
+            <a [routerLink]="linkFor()(result.product)" class="font-medium underline decoration-accent underline-offset-4">{{ result.product.title }}</a>
             @if (result.product.brewery) { <p class="text-sm text-muted">{{ result.product.brewery }}</p> }
           </div>
           <p class="text-sm text-muted">
@@ -35,6 +34,12 @@
             @if (result.product.abv != null) { <span> · {{ result.product.abv }}%</span> }
             @if (result.product.volume) { <span> · {{ result.product.volume }} cl</span> }
           </p>
+          @if (result.product.description) {
+            <details class="text-sm">
+              <summary class="cursor-pointer py-2 font-medium sm:py-0">Over dit bier</summary>
+              <p class="mt-2 whitespace-pre-line text-muted">{{ result.product.description }}</p>
+            </details>
+          }
           <div class="mt-auto flex flex-wrap items-center justify-between gap-2">
             <span class="text-lg font-semibold">
               @if (result.product.price) { {{ result.product.price | currency: 'EUR' }} }

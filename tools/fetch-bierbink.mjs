@@ -1,7 +1,8 @@
 // Haalt Bierbink op van de overzichtspagina's en schrijft public/catalogs/bierbink.json.
 // Rustig aan: één pagina per 2 seconden, en stoppen zodra de site weigert.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { parse } from 'node-html-parser';
+import { writeWithDescriptions } from './descriptions.mjs';
 
 const BASE = 'https://bierbink.nl';
 const MAX_PAGES = 100;
@@ -65,5 +66,9 @@ const products = [...cards].flatMap(([url, card]) => {
 
 if (products.length === 0) throw new Error('Niets gevonden. Waarschijnlijk is de opmaak van de site veranderd.');
 await mkdir('public/catalogs', { recursive: true });
-await writeFile('public/catalogs/bierbink.json', JSON.stringify({ fetchedAt: new Date().toISOString(), products }));
+await writeWithDescriptions('public/catalogs/bierbink.json', products, (root) =>
+  (root.querySelector('.product-about-main') ?? root.querySelector('.product-detail-description-text'))?.structuredText
+    .replace(/^\s*Over dit bier\s*/i, '')
+    .trim()
+    .replace(/\n+/g, '\n\n') ?? '');
 console.log(`Klaar: ${products.length} bieren.`);

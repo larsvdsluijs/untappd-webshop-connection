@@ -16,6 +16,18 @@ const NOT_BEER = /^(merch|spirits|untappd|beer club.*|statiegeld|fee|gift ?card|
 const PAGE_SIZE = 250;
 const MAX_PAGES = 40;
 
+/** De omschrijving als platte tekst, zonder de gegevenstabel die Brother Beer erboven zet. */
+function describe(html: string) {
+  const lines = html.replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, '$&\n');
+  // DOMParser voert niets uit en zet tekens als &amp; weer om.
+  const text = new DOMParser().parseFromString(lines, 'text/html').body.textContent ?? '';
+  return text
+    .replace(/^\s*Oorsprong[\s\S]*?Untappd[^\d]*\d+(?:[.,]\d+)?/i, '')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n[\n ]*/g, '\n\n')
+    .trim();
+}
+
 export function toProduct(shopUrl: string, item: ShopifyProduct): ShopProduct | null {
   const variant = item.variants.find((v) => v.available);
   if (!variant || NOT_BEER.test(item.product_type)) return null;
@@ -37,6 +49,7 @@ export function toProduct(shopUrl: string, item: ShopifyProduct): ShopProduct | 
     style: (soort && soort.length < 40 ? soort : undefined) || item.title.split('|')[1]?.trim() || item.tags.find((t) => /ipa|stout|blond|tripel|sour|porter|ale|lager|weizen/i.test(t)),
     abv: percentage ? Number(percentage.replace(',', '.')) : null,
     hint: body.slice(0, 200),
+    description: describe(item.body_html ?? '') || undefined,
     country: country && country.length < 30 ? country : undefined,
     rating: rating ? Number(rating.replace(',', '.')) : undefined,
     volume: volume ? Number(volume) : undefined,

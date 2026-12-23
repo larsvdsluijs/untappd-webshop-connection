@@ -113,6 +113,11 @@ export function applyFilters(results: Result[], f: Filters, totalFriends: number
   });
 }
 
+/** De stijlen die voorkomen binnen de gekozen biersoorten; zonder keuze alle stijlen. */
+export function substylesWithin(results: Result[], types: string[]) {
+  return results.filter((r) => oneOf(types, r.type)).flatMap((r) => r.substyles);
+}
+
 export function activeCount(f: Filters) {
   const lists = f.types.length + f.substyles.length + f.alcohol.length + f.countries.length + f.traits.length + f.breweries.length + f.packaging.length + f.volumes.length;
   const singles = [f.search, f.status !== 'all', f.friends !== 'all', Object.keys(f.perFriend).length > 0, f.abvMin !== null || f.abvMax !== null, f.priceMin !== null || f.priceMax !== null, f.ratingMin !== null];

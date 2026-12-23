@@ -1,58 +1,80 @@
-<app-navbar [shopId]="shopId.value()" [people]="people.value()" [favoriteCount]="favorites.value().length" [favoritesOpen]="favoritesOpen()" (favoritesOpenChange)="showFavorites($event)" (shopChange)="selectShop($event)" (peopleChange)="updatePeople($event)" />
+<app-navbar [shopId]="shopId.value()" [people]="people.value()" [favoriteCount]="favorites.value().length" [favoritesOpen]="favoritesOpen()" (favoritesOpenChange)="showFavorites($event)" (shopChange)="selectShop($event)" (home)="goHome()" (peopleChange)="updatePeople($event)" />
 
 <main class="mx-auto w-full max-w-[110rem] px-4 py-6">
-  @if (!favoritesOpen() && error()) {
-    <p role="alert" class="card text-red-700 dark:text-red-300">{{ error() }} <button type="button" class="btn ml-2" (click)="load()">Opnieuw proberen</button></p>
-  } @else if (!favoritesOpen() && loading()) {
-    <p role="status" class="card animate-pulse text-muted">{{ loading() }}</p>
-  } @else if (favoritesOpen() ? favorites.value().length : catalog()) {
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <aside class="lg:w-72 lg:shrink-0">
-        <button #filterButton type="button" class="btn w-full gap-2 bg-surface font-medium lg:hidden" aria-haspopup="dialog" [attr.aria-expanded]="filtersOpen()" (click)="openFilters()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M4 6h9M19 6h1M4 12h1M11 12h9M4 18h7M17 18h3" />
-            <circle cx="16" cy="6" r="2.5" /><circle cx="8" cy="12" r="2.5" /><circle cx="14" cy="18" r="2.5" />
-          </svg>
-          Filters @if (activeFilters()) { ({{ activeFilters() }}) }
-        </button>
-        <!-- Op mobiel een scherm over de resultaten heen, vanaf lg een zijkolom. -->
-        <div class="fixed inset-0 z-20 overflow-y-auto overscroll-contain bg-background px-3 lg:static lg:block lg:overflow-visible lg:p-0" [class.hidden]="!filtersOpen()">
-          <div class="sticky top-0 z-10 flex justify-end bg-background py-2 lg:hidden">
-            <button #closeButton type="button" class="btn size-11 bg-surface p-0" aria-label="Filters sluiten" (click)="closeFilters()">
-              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
-          </div>
-          <app-filter-panel class="block" [results]="results()" [friendNames]="friendNames()" [hasOwnExport]="hasOwnExport()" [(filters)]="filters" />
-          <div class="sticky bottom-0 bg-background py-3 lg:hidden">
-            <button type="button" class="btn-primary w-full" (click)="closeFilters()">Toon {{ filtered().length }} bieren</button>
-          </div>
-        </div>
-      </aside>
-
-      <div class="flex min-w-0 flex-1 flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-sm text-muted" role="status">
-            {{ favoritesOpen() ? 'Favorieten' : shop()?.name }}: <strong class="text-foreground">{{ filtered().length }}</strong> van {{ results().length }} bieren
-          </p>
-          <label class="flex items-center gap-2 text-sm">
-            Sorteren
-            <select class="field" (change)="filters.set({ ...filters(), sort: $any($event.target).value })">
-              <option value="shop" [selected]="filters().sort === 'shop'">Volgorde van de shop</option>
-              <option value="price-up" [selected]="filters().sort === 'price-up'">Prijs, laag naar hoog</option>
-              <option value="price-down" [selected]="filters().sort === 'price-down'">Prijs, hoog naar laag</option>
-              <option value="abv-up" [selected]="filters().sort === 'abv-up'">Alcohol, laag naar hoog</option>
-              <option value="abv-down" [selected]="filters().sort === 'abv-down'">Alcohol, hoog naar laag</option>
-              <option value="rating-down" [selected]="filters().sort === 'rating-down'">Untappd-score, hoog naar laag</option>
-              <option value="name" [selected]="filters().sort === 'name'">Naam A–Z</option>
-            </select>
-          </label>
-        </div>
-        <app-results-list [results]="filtered()" [favorites]="favoriteShops()" [showShop]="favoritesOpen()" [friendNames]="friendNames()" [hasOwnExport]="hasOwnExport()" (favorite)="toggle($event)" (answer)="remember($event)" />
-      </div>
-    </div>
-  } @else if (favoritesOpen()) {
-    <p class="card text-muted">Je hebt nog geen favorieten. Tik op het hartje bij een bier om het te bewaren.</p>
-  } @else {
-    <p class="card text-muted">Kies bovenaan een webshop. Upload je CSV om te zien welke bieren je al hebt gehad.</p>
+  @if (onDetail()) {
+    @if (detail(); as result) {
+      <app-beer-detail
+        [result]="result"
+        [shopName]="detailShop()"
+        [isFavorite]="favoriteShops().has(result.product.url ?? result.product.title)"
+        [friendNames]="friendNames()"
+        [hasOwnExport]="hasOwnExport()"
+        (favorite)="toggle(result.product)"
+        (answer)="remember($event)"
+        (typeChosen)="showType($event)"
+      />
+    } @else if (loading()) {
+      <p role="status" class="card animate-pulse text-muted">{{ loading() }}</p>
+    } @else {
+      <p class="card text-muted">{{ error() || 'Dit bier staat niet (meer) in het assortiment.' }} <a class="underline" routerLink="/">Naar het overzicht</a></p>
+    }
   }
+
+  <!-- Verborgen in plaats van verwijderd, zodat je terugkomt waar je was. -->
+  <div [hidden]="onDetail()">
+    @if (!favoritesOpen() && error()) {
+      <p role="alert" class="card text-red-700 dark:text-red-300">{{ error() }} <button type="button" class="btn ml-2" (click)="load()">Opnieuw proberen</button></p>
+    } @else if (!favoritesOpen() && loading()) {
+      <p role="status" class="card animate-pulse text-muted">{{ loading() }}</p>
+    } @else if (favoritesOpen() ? favorites.value().length : catalog()) {
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <aside class="lg:w-72 lg:shrink-0">
+          <button #filterButton type="button" class="btn w-full gap-2 bg-surface font-medium lg:hidden" aria-haspopup="dialog" [attr.aria-expanded]="filtersOpen()" (click)="openFilters()">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 6h9M19 6h1M4 12h1M11 12h9M4 18h7M17 18h3" />
+              <circle cx="16" cy="6" r="2.5" /><circle cx="8" cy="12" r="2.5" /><circle cx="14" cy="18" r="2.5" />
+            </svg>
+            Filters @if (activeFilters()) { ({{ activeFilters() }}) }
+          </button>
+          <!-- Op mobiel een scherm over de resultaten heen, vanaf lg een zijkolom. -->
+          <div class="fixed inset-0 z-20 overflow-y-auto overscroll-contain bg-background px-3 lg:static lg:block lg:overflow-visible lg:p-0" [class.hidden]="!filtersOpen()">
+            <div class="sticky top-0 z-10 flex justify-end bg-background py-2 lg:hidden">
+              <button #closeButton type="button" class="btn size-11 bg-surface p-0" aria-label="Filters sluiten" (click)="closeFilters()">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </div>
+            <app-filter-panel class="block" [results]="results()" [friendNames]="friendNames()" [hasOwnExport]="hasOwnExport()" [(filters)]="filters" />
+            <div class="sticky bottom-0 bg-background py-3 lg:hidden">
+              <button type="button" class="btn-primary w-full" (click)="closeFilters()">Toon {{ filtered().length }} bieren</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-muted" role="status">
+              {{ favoritesOpen() ? 'Favorieten' : shop()?.name }}: <strong class="text-foreground">{{ filtered().length }}</strong> van {{ results().length }} bieren
+            </p>
+            <label class="flex items-center gap-2 text-sm">
+              Sorteren
+              <select class="field" (change)="filters.set({ ...filters(), sort: $any($event.target).value })">
+                <option value="shop" [selected]="filters().sort === 'shop'">Volgorde van de shop</option>
+                <option value="price-up" [selected]="filters().sort === 'price-up'">Prijs, laag naar hoog</option>
+                <option value="price-down" [selected]="filters().sort === 'price-down'">Prijs, hoog naar laag</option>
+                <option value="abv-up" [selected]="filters().sort === 'abv-up'">Alcohol, laag naar hoog</option>
+                <option value="abv-down" [selected]="filters().sort === 'abv-down'">Alcohol, hoog naar laag</option>
+                <option value="rating-down" [selected]="filters().sort === 'rating-down'">Untappd-score, hoog naar laag</option>
+                <option value="name" [selected]="filters().sort === 'name'">Naam A–Z</option>
+              </select>
+            </label>
+          </div>
+          <app-results-list [results]="filtered()" [favorites]="favoriteShops()" [showShop]="favoritesOpen()" [resetKey]="resetKey()" [friendNames]="friendNames()" [hasOwnExport]="hasOwnExport()" (favorite)="toggle($event)" [linkFor]="linkFor" (answer)="remember($event)" />
+        </div>
+      </div>
+    } @else if (favoritesOpen()) {
+      <p class="card text-muted">Je hebt nog geen favorieten. Tik op het hartje bij een bier om het te bewaren.</p>
+    } @else {
+      <p class="card text-muted">Kies bovenaan een webshop. Upload je CSV om te zien welke bieren je al hebt gehad.</p>
+    }
+  </div>
 </main>
