@@ -15,7 +15,7 @@ npm run deploy  # ververst en publiceert de site nu meteen, via GitHub Actions
 
 ## Online
 
-De site staat op https://larsvdsluijs.github.io/untappd-webshop-connection/. `.github/workflows/publish.yml` ververst elke nacht de assortimenten en publiceert opnieuw, ook na een push naar `main`. Lukt een shop niet, dan blijft het vorige assortiment staan en staat er een waarschuwing bij de run onder Actions.
+De site staat op https://larsvdsluijs.github.io/untappd-webshop-connection/. `.github/workflows/publish.yml` ververst elke nacht de assortimenten en publiceert opnieuw. Een push naar `main` publiceert alleen de app, met de assortimenten die al online staan; na het toevoegen van een shop doe je daarom ook `npm run deploy`. Lukt een shop niet, dan blijft het vorige assortiment staan en staat er een waarschuwing bij de run onder Actions.
 
 GitHub zet een nachtelijke taak uit als er 60 dagen niets aan de repository is veranderd; onder Actions zet je hem weer aan.
 

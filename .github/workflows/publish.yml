@@ -1,4 +1,4 @@
-# Haalt elke nacht de assortimenten op en zet de site op GitHub Pages.
+# Zet de site op GitHub Pages. De assortimenten worden 's nachts en bij handmatig starten ververst.
 name: Publiceren
 
 on:
@@ -41,7 +41,9 @@ jobs:
               && mv "/tmp/$name.json" "public/catalogs/$name.json" || echo "::warning::Geen vorige versie van $name"
           done
 
+      # Na een push publiceren we alleen de app, met de assortimenten die al online staan.
       - name: Assortimenten verversen
+        if: github.event_name != 'push'
         run: |
           for script in misterhop hoptimaal woo bierbink bierloods22 ondernulpuntvijf; do
             node "tools/fetch-$script.mjs" || echo "::warning::Ophalen van $script mislukt; het vorige assortiment blijft staan"
